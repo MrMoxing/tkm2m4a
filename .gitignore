@@ -1,0 +1,15 @@
+# 输入/输出音频（版权内容，不要提交）
+*.tkm
+*.m4a
+*.udt
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 编辑器/系统
+.DS_Store
+Thumbs.db
