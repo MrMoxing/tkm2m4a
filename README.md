@@ -108,6 +108,55 @@ App 的 `obbligato/` 目录里**原唱和伴奏混放**，仅凭文件名无法�
 
 其中 `SongFileId` 对应原唱，`FileId` 对应伴奏。同目录下的 `.udt` 文件为 0 字节下载标记，可忽略。
 
+## 安卓端（Rust + shell）
+
+`android/` 目录提供可直接在手机上运行的版本：
+
+- `core/`：Rust 核心库，编译出 `libtkm2m4a.so`（导出 C ABI）
+- `cli/`：动态链接该 `.so` 的命令行入口 `tkmcli`（Android shell 无法直接调用 `.so` 函数，故加这一层）
+- `bin/arm64-v8a/`、`bin/armeabi-v7a/`：已编译好的 `.so` 与 `tkmcli`
+- `build.sh`：在 PC 上用 NDK 交叉编译两个 ABI
+- `readAll.sh`、`export.sh`：配套的手机端脚本
+
+把整个 `android/` 目录 push 到手机（例如 `/data/local/tmp/tkm2m4a/`）。**可以在任意工作目录执行，不传参数会自动定位全民K歌的 `obbligato/` 目录**（MT 管理器里直接运行即可）：
+
+```sh
+# 1. 扫描全部歌曲，按内嵌标签生成 tkmList.txt（一行一首）
+sh /data/local/tmp/tkm2m4a/readAll.sh
+
+# 2. 编辑 tkmList.txt，删掉不想导出的行；以 # 开头的分类行会被忽略
+# 3. 按列表导出 .m4a 到工具目录的 exported/
+sh /data/local/tmp/tkm2m4a/export.sh
+```
+
+生成的列表按类别分区，同一首歌若同时有原唱和伴奏会自动加后缀，保证每行唯一：
+
+```text
+#伴奏
+A-Lin - 天若有情 (伴奏)
+许嵩 - 天龙八部之宿敌
+#原唱
+A-Lin - 天若有情 (原唱)
+孙燕姿 - 我不难过
+```
+
+两个脚本也接受显式目录参数（传空字符串等价于自动定位），`export.sh` 还可以指定输出目录：
+
+```sh
+sh /data/local/tmp/tkm2m4a/readAll.sh /sdcard/Android/data/com.tencent.karaoke/files/obbligato
+sh /data/local/tmp/tkm2m4a/export.sh  /sdcard/Android/data/com.tencent.karaoke/files/obbligato /sdcard/exported
+```
+
+`tkmList.txt` 默认写在**工具目录**（脚本所在处，如 `/data/local/tmp/tkm2m4a/`），方便直接用 MT 管理器编辑；若该路径已存在但不可写（例如残留的 root 属主文件），脚本会尝试删除重建，再不行就自动回退到 `/data/local/tmp/tkmList.txt` 或 `/sdcard/tkmList.txt` 并打印实际路径。可用环境变量 `TKM_HOME`（工具根目录，含 `bin/`）和 `TKM_LIST`（显式指定列表路径）覆盖默认行为。
+
+`readAll.sh` 会在目标目录及其**上级目录**的 `info/` 中查找 `.info` 配对信息，据此区分原唱与伴奏（`obbligato/` 的 `info/` 实际在同级 `files/info/`，所以上级也要查）。`export.sh` 导出列表中保留的所有行，两类都可以选。输出目录默认为**工具根目录的 `exported/`**（如 `/data/local/tmp/tkm2m4a/exported/`），可用第二个参数指定其他目录；指定目录不可写时会自动回退到工具根目录。
+
+如需重新编译（PC 上，需 Android NDK 27 与 Rust Android target）：
+
+```bash
+cd android && bash build.sh
+```
+
 ## 已知限制
 
 - 只支持默认 `.tkm` 路径。App 中另有一条带外部密钥的 RC4 分支（`Rc4Decrypt`），不适用于普通下载缓存。

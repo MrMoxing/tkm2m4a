@@ -10,6 +10,9 @@ __pycache__/
 .venv/
 venv/
 
+# Rust 构建产物（保留 android/bin 下的 .so 与 tkmcli）
+android/target/
+
 # 编辑器/系统
 .DS_Store
 Thumbs.db
